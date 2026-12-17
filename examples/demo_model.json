@@ -1,0 +1,24 @@
+{
+ "code_run_length": [
+  "```python\ndef run_length_encode(s):\n    out, i = [], 0\n    while i < len(s):\n        j = i\n        while j < len(s) and s[j] == s[i]:\n            j += 1\n        out.append(f\"{s[i]}{j - i}\")\n        i = j\n    return \"\".join(out)\n```",
+  "```python\ndef run_length_encode(s):\n    return ''.join(f'{c}{s.count(c)}' for c in dict.fromkeys(s))\n```"
+ ],
+ "code_merge_intervals": "```python\ndef merge_intervals(intervals):\n    out = []\n    for s, e in intervals:\n        if out and s < out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n        else:\n            out.append([s, e])\n    return out\n```",
+ "code_balanced_brackets": "```python\ndef is_balanced(s):\n    pairs, stack = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}, []\n    for ch in s:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack\n```",
+ "code_lru_cache": "```python\nfrom collections import OrderedDict\nclass LRUCache:\n    def __init__(self, capacity):\n        self.cap, self.d = capacity, OrderedDict()\n    def get(self, key):\n        if key not in self.d:\n            return -1\n        self.d.move_to_end(key)\n        return self.d[key]\n    def put(self, key, value):\n        self.d[key] = value\n        self.d.move_to_end(key)\n        if len(self.d) > self.cap:\n            self.d.popitem(last=False)\n```",
+ "code_roman_to_int": "Here is the idea: add values, subtract when a smaller numeral precedes a larger one.",
+ "code_top_k_words": "```python\ndef top_k_words(words, k):\n    from collections import Counter\n    return [w for w, _ in Counter(words).most_common(k)]\n```",
+ "code_flatten": "```python\ndef flatten(items):\n    out = []\n    for x in items:\n        if hasattr(x, '__iter__'):\n            out.extend(flatten(x))\n        else:\n            out.append(x)\n    return out\n```",
+ "math_trains": "Closing speed 150 km/h, 300/150 = 2 h.\nAnswer: 120",
+ "math_discount_tax": "80 * 0.75 = 60, 60 * 1.1 = 66.\nAnswer: $66",
+ "math_bat_ball": [
+  "The ball costs 10 cents.\nAnswer: 10",
+  "b + (b + 100) = 110, so b = 5.\nAnswer: 5"
+ ],
+ "math_handshakes": "12 choose 2.\nAnswer: 66",
+ "math_ages": "3k + 12 = 42 so k = 10.\nAnswer: 10",
+ "math_percent_change": "50/250 = 0.2\nAnswer: 20%",
+ "logic_days": "Today is Thursday, yesterday Wednesday, 3 days before that is Sunday.\nAnswer: Sunday",
+ "logic_odd_one_out": "carrot is a vegetable",
+ "logic_letter_count": "strawberry has 2, raspberry has 2.\nAnswer: 4"
+}

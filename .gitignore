@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+runs/*
+!runs/.gitkeep
+# keep the published run so results are verifiable
+!runs/local-v1/
+.DS_Store

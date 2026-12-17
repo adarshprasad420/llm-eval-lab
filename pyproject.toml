@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evallab"
+version = "0.1.0"
+description = "Small LLM evaluation harness: unit-test graders, rubric LLM-as-judge, failure-mode analysis, pass@k."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+evallab = "evallab.cli:main"
+
+[tool.setuptools]
+packages = ["evallab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

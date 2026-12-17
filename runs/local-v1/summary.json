@@ -1,0 +1,78 @@
+{
+  "models": {
+    "ollama:llama3.2:3b": {
+      "n": 57,
+      "mean_score": 0.7789473684210526,
+      "pass_rate": 0.7719298245614035,
+      "pass_rate_ci95": [
+        0.6666666666666666,
+        0.8771929824561403
+      ],
+      "pass@1": 0.7719298245614036,
+      "pass@3": 0.8947368421052632,
+      "by_category": {
+        "code_review": 1.0,
+        "coding": 0.9238095238095239,
+        "explanation": 1.0,
+        "grounding": 1.0,
+        "logic": 0.1111111111111111,
+        "math": 0.8333333333333334
+      },
+      "failures": {
+        "wrong_answer": 10,
+        "partial": 1,
+        "syntax_error": 1,
+        "format_error": 1
+      }
+    },
+    "ollama:qwen2.5:3b": {
+      "n": 57,
+      "mean_score": 0.9160401002506265,
+      "pass_rate": 0.8771929824561403,
+      "pass_rate_ci95": [
+        0.7894736842105263,
+        0.9473684210526315
+      ],
+      "pass@1": 0.8771929824561404,
+      "pass@3": 0.9473684210526315,
+      "by_category": {
+        "code_review": 0.9047619047619048,
+        "coding": 0.9285714285714286,
+        "explanation": 1.0,
+        "grounding": 1.0,
+        "logic": 0.6666666666666666,
+        "math": 1.0
+      },
+      "failures": {
+        "partial": 4,
+        "wrong_answer": 3
+      }
+    }
+  },
+  "excluded": {
+    "judge_error": 6
+  },
+  "hardest_tasks": [
+    [
+      "logic_letter_count",
+      0
+    ],
+    [
+      "logic_days",
+      0.5
+    ],
+    [
+      "code_lru_cache",
+      0.6666666666666666
+    ],
+    [
+      "math_bat_ball",
+      0.6666666666666666
+    ],
+    [
+      "logic_odd_one_out",
+      0.6666666666666666
+    ]
+  ],
+  "judge_human_agreement": null
+}

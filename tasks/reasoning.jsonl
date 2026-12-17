@@ -1,0 +1,9 @@
+{"id": "math_trains", "category": "math", "grader": "numeric", "answer": 120, "tol": 0.01, "prompt": "Two trains start 300 km apart and travel toward each other on the same track, one at 70 km/h and the other at 80 km/h. After how many minutes do they meet?"}
+{"id": "math_discount_tax", "category": "math", "grader": "numeric", "answer": 66, "tol": 0.01, "prompt": "An item costs $80. It gets a 25% discount, then 10% sales tax is added to the discounted price. What is the final price in dollars?"}
+{"id": "math_bat_ball", "category": "math", "grader": "numeric", "answer": 5, "tol": 0.01, "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How many cents does the ball cost?"}
+{"id": "math_handshakes", "category": "math", "grader": "numeric", "answer": 66, "prompt": "12 people are at a meeting. Each person shakes hands exactly once with every other person. How many handshakes happen?"}
+{"id": "math_ages", "category": "math", "grader": "numeric", "answer": 10, "prompt": "Riya is twice as old as Kabir. In 6 years, the sum of their ages will be 42. How old is Kabir now?"}
+{"id": "math_percent_change", "category": "math", "grader": "numeric", "answer": 20, "tol": 0.01, "prompt": "A price rises from 250 to 300. What is the percentage increase? Give just the number of percent."}
+{"id": "logic_days", "category": "logic", "grader": "exact_match", "answer": "Sunday", "prompt": "If the day after tomorrow is Saturday, what day of the week was it 3 days before yesterday?"}
+{"id": "logic_odd_one_out", "category": "logic", "grader": "exact_match", "answer": "carrot", "prompt": "Which word does not belong with the others: apple, banana, carrot, mango? Answer with the single word."}
+{"id": "logic_letter_count", "category": "logic", "grader": "numeric", "answer": 6, "prompt": "How many times does the letter 'r' appear in the phrase 'strawberry raspberry'?"}
