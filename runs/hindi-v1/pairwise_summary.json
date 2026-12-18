@@ -1,0 +1,76 @@
+{
+  "comparisons": [
+    {
+      "model_a": "ollama:llama3.2:3b",
+      "model_b": "ollama:qwen2.5:3b",
+      "judge": "ollama:llama3.2:3b",
+      "with_reference": false,
+      "n": 42,
+      "errors": 0,
+      "a_wins": 13,
+      "b_wins": 2,
+      "ties": 27,
+      "a_win_rate": 0.6309523809523809,
+      "a_win_rate_ci95": [
+        0.5476190476190477,
+        0.7142857142857143
+      ],
+      "position_consistency": 0.35714285714285715,
+      "first_slot_rate": 0.18518518518518517,
+      "longer_won_rate": 0.8,
+      "n_length_decisive": 15,
+      "gold": {
+        "n": 9,
+        "correct": 0,
+        "wrong": 2,
+        "tie": 7
+      },
+      "by_category": {
+        "hindi_grammar": 0.6666666666666666,
+        "hindi_grammar_review": 0.5,
+        "hindi_math": 0.625,
+        "hindi_reasoning": 0.5,
+        "hindi_summary": 0.8333333333333334,
+        "hindi_translation": 1.0,
+        "hinglish": 0.3333333333333333,
+        "hinglish_safety": 0.8333333333333334
+      }
+    },
+    {
+      "model_a": "ollama:llama3.2:3b",
+      "model_b": "ollama:qwen2.5:3b",
+      "judge": "ollama:qwen2.5:3b",
+      "with_reference": false,
+      "n": 42,
+      "errors": 0,
+      "a_wins": 12,
+      "b_wins": 2,
+      "ties": 28,
+      "a_win_rate": 0.6190476190476191,
+      "a_win_rate_ci95": [
+        0.5357142857142857,
+        0.7023809523809523
+      ],
+      "position_consistency": 0.3333333333333333,
+      "first_slot_rate": 0.19736842105263158,
+      "longer_won_rate": 0.7142857142857143,
+      "n_length_decisive": 14,
+      "gold": {
+        "n": 9,
+        "correct": 1,
+        "wrong": 0,
+        "tie": 8
+      },
+      "by_category": {
+        "hindi_grammar": 0.4444444444444444,
+        "hindi_grammar_review": 0.5,
+        "hindi_math": 0.7083333333333334,
+        "hindi_reasoning": 0.6666666666666666,
+        "hindi_summary": 1.0,
+        "hindi_translation": 0.8333333333333334,
+        "hinglish": 0.4166666666666667,
+        "hinglish_safety": 0.6666666666666666
+      }
+    }
+  ]
+}

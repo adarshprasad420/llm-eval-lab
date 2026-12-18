@@ -18,7 +18,7 @@ see whether a model can't reason, can't follow the output format, or writes code
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                  # 71 offline tests, no model needed
+pytest -q                                  # 86 offline tests, no model needed
 
 # Offline dry run with canned answers (checks the pipeline; NOT real results)
 evallab run --models scripted:examples/demo_model.json --only coding math logic --k 2 --out runs/dry-run
@@ -74,6 +74,9 @@ Every coding test and answer key is itself verified by `tests/test_tasks_referen
   `labels_todo.jsonl`, set `human_pass` to true/false on each line, then run
   `evallab report --results runs/<run>/results.jsonl --human-labels labels.jsonl`
   to get percent agreement and **Cohen's kappa** between the LLM judge and you.
+
+- **Pairwise preference** (A vs B): win rate with a CI, position consistency, position and length
+  bias, and judge accuracy on pairs with a known right answer. See below.
 
 API errors and unparseable judge outputs are **excluded** from scores and reported
 separately, so infrastructure problems are never counted as model failures.
@@ -185,6 +188,60 @@ Same models and judge as `local-v1`, k = 3, temperature 0.7, 8 GB Apple M2.
 Next for Hindi: hand-label the rubric samples to measure judge agreement (Cohen's kappa), add a stronger
 non-Qwen judge, and grow the set past 14 tasks so the confidence intervals narrow.
 
+## Pairwise preference judging (A vs B)
+
+Preference data for RLHF and reward models is usually collected as "which of these two responses is
+better?". `evallab pairwise` asks a judge model exactly that, using the responses already stored in a
+run (no new generations):
+
+```bash
+evallab pairwise --results runs/hindi-v1/results.jsonl --judge ollama:qwen2.5:3b
+# -> runs/hindi-v1/pairwise.jsonl, pairwise_report.md, pairwise_summary.json
+```
+
+- The judge never sees model names, only "Response 1" and "Response 2".
+- **Every pair is judged twice with the order swapped.** A verdict counts only if both orders agree;
+  otherwise the pair is a tie (as in Zheng et al., 2023, MT-Bench). Without this, the slot a
+  response happens to sit in can decide the winner.
+- **Known-answer pairs.** On auto-graded tasks where exactly one of the two responses passed, the
+  right preference is known. The judge's accuracy on those pairs is a free, label-free test of
+  whether its preferences can be trusted.
+- The report also measures **position bias** (how often the judge picks the first slot) and
+  **length bias** (how often the longer response wins).
+- By default the judge does not see the reference answer, like a human preference labeller;
+  `--with-reference` shows it. Runs are resumable, like `evallab run`.
+
+### Results: both 3B models judging each other, 2026-12-19
+
+Model A = `llama3.2:3b`, model B = `qwen2.5:3b`, k = 3 responses per task, judge temperature 0.
+Each row is 42 (Hindi) or 60 (English) pairs, each judged in both orders.
+
+| Responses | Judge | A wins | B wins | Ties | A win rate (95% CI) | Same verdict after swap | Known-answer pairs judged correctly |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Hindi (`hindi-v1`) | llama3.2:3b | 13 | 2 | 27 | 63.1% (54.8%-71.4%) | 35.7% | 0 of 9 |
+| Hindi (`hindi-v1`) | qwen2.5:3b | 12 | 2 | 28 | 61.9% (53.6%-70.2%) | 33.3% | 1 of 9 |
+| English (`local-v1`) | llama3.2:3b | 8 | 13 | 39 | 45.8% (38.3%-52.5%) | 35.0% | 4 of 13 |
+| English (`local-v1`) | qwen2.5:3b | 17 | 6 | 37 | 59.2% (51.7%-66.7%) | 58.3% | 4 of 13 |
+
+Findings:
+
+1. **Order decides most verdicts.** Swapping the two responses changed the verdict in 42–67% of
+   pairs. On the Hindi pairs both judges picked whichever response was shown *second* about 80% of
+   the time (66 of 81 and 61 of 76 single calls). A one-order judging setup would have recorded that
+   slot preference as a real preference.
+2. **Length, not self-preference.** Neither judge favoured its own model. Both leaned towards
+   llama3.2, which writes much longer answers (median 454 vs 313 characters in Hindi, 785 vs 474 in
+   English); the longer response won 67–83% of the decisive pairs. On English the qwen judge
+   preferred llama 59% of the time even though qwen passed more auto-graded checks (87.7% vs 77.2%
+   in `local-v1`).
+3. **The judges cannot tell right from wrong.** On pairs where exactly one answer was verifiably
+   correct, they picked it in at most 4 of 13 pairs, and the qwen judge picked the wrong answer as
+   often as the right one on English. Most of these pairs became ties because the verdict flipped
+   with the order.
+4. **Conclusion:** 3B models are not usable as preference judges, in English or Hindi. The order
+   swap and the known-answer check are what make this visible: a single-order run would have
+   produced a confident-looking 60/40 preference that is mostly slot and length bias.
+
 ## Project layout
 
 ```
@@ -193,6 +250,7 @@ evallab/tasks.py     task schema + validation
 evallab/graders.py   exact/numeric/unit-test/rubric graders + failure modes
 evallab/runner.py    parallel, resumable runner -> results.jsonl; regrade without model calls
 evallab/report.py    pass@k, bootstrap CI, kappa, Markdown report
+evallab/pairwise.py  A-vs-B preference judging with order swap and bias metrics
 tasks/               starter task set (English + tasks/hindi.jsonl)
 tests/               offline test suite
 ```
@@ -209,7 +267,7 @@ tests/               offline test suite
 ## Roadmap
 
 - Multi-turn agentic tasks (tool calls, terminal environments)
-- Pairwise preference judging (A vs B) for RLHF-style data
+- Pairwise judging with stronger judges, and checking judges against human preference labels
 - Contamination checks for public benchmark tasks
 - Native-speaker labels for the Hindi rubric tasks, and more Indian languages (Bengali, Marathi, Tamil)
 

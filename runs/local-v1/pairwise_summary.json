@@ -1,0 +1,74 @@
+{
+  "comparisons": [
+    {
+      "model_a": "ollama:llama3.2:3b",
+      "model_b": "ollama:qwen2.5:3b",
+      "judge": "ollama:llama3.2:3b",
+      "with_reference": false,
+      "n": 60,
+      "errors": 0,
+      "a_wins": 8,
+      "b_wins": 13,
+      "ties": 39,
+      "a_win_rate": 0.4583333333333333,
+      "a_win_rate_ci95": [
+        0.38333333333333336,
+        0.525
+      ],
+      "position_consistency": 0.35,
+      "first_slot_rate": 0.4473684210526316,
+      "longer_won_rate": 0.6666666666666666,
+      "n_length_decisive": 21,
+      "gold": {
+        "n": 13,
+        "correct": 4,
+        "wrong": 1,
+        "tie": 8
+      },
+      "by_category": {
+        "code_review": 1.0,
+        "coding": 0.5476190476190477,
+        "eval_design": 0.3333333333333333,
+        "explanation": 0.6666666666666666,
+        "grounding": 0.5,
+        "logic": 0.3333333333333333,
+        "math": 0.3055555555555556
+      }
+    },
+    {
+      "model_a": "ollama:llama3.2:3b",
+      "model_b": "ollama:qwen2.5:3b",
+      "judge": "ollama:qwen2.5:3b",
+      "with_reference": false,
+      "n": 60,
+      "errors": 0,
+      "a_wins": 17,
+      "b_wins": 6,
+      "ties": 37,
+      "a_win_rate": 0.5916666666666667,
+      "a_win_rate_ci95": [
+        0.5166666666666667,
+        0.6666666666666666
+      ],
+      "position_consistency": 0.5833333333333334,
+      "first_slot_rate": 0.35294117647058826,
+      "longer_won_rate": 0.8260869565217391,
+      "n_length_decisive": 23,
+      "gold": {
+        "n": 13,
+        "correct": 4,
+        "wrong": 4,
+        "tie": 5
+      },
+      "by_category": {
+        "code_review": 0.8333333333333334,
+        "coding": 0.7380952380952381,
+        "eval_design": 0.6666666666666666,
+        "explanation": 0.5,
+        "grounding": 0.5,
+        "logic": 0.3888888888888889,
+        "math": 0.5
+      }
+    }
+  ]
+}
