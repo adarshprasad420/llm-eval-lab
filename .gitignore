@@ -9,3 +9,4 @@ runs/*
 !runs/local-v1/
 .DS_Store
 !runs/hindi-v1/
+runs/**/*.log

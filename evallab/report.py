@@ -21,7 +21,7 @@ EXCLUDED = {"api_error", "judge_error"}  # not the model's fault -> excluded fro
 
 
 def load_results(path: str | Path) -> list[dict]:
-    return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+    return [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
