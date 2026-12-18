@@ -203,7 +203,8 @@ tests/               offline test suite
   Run untrusted models' code inside a container.
 - LLM judges have biases (length, position, self-preference). Measure agreement with human
   labels before trusting rubric scores.
-- 20 tasks is a small sample; confidence intervals are wide. Add tasks before drawing conclusions.
+- 34 tasks (14 of them Hindi/Hinglish) is a small sample; confidence intervals are wide. Add tasks
+  before drawing conclusions.
 
 ## Roadmap
 
