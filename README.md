@@ -18,7 +18,7 @@ see whether a model can't reason, can't follow the output format, or writes code
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                  # 36 offline tests, no model needed
+pytest -q                                  # 71 offline tests, no model needed
 
 # Offline dry run with canned answers (checks the pipeline; NOT real results)
 evallab run --models scripted:examples/demo_model.json --only coding math logic --k 2 --out runs/dry-run
@@ -55,8 +55,13 @@ Tasks are JSONL files in `tasks/`. Validate them with `evallab check --tasks tas
 | `exact_match` | `answer` (string or list) | normalised case/whitespace/punctuation |
 | `rubric` | `rubric` [{id, criterion, weight}], `reference`, `pass_threshold` | LLM judge marks each criterion met/not met; weighted score |
 
-Starter set: 20 tasks covering coding (7), math (6), logic (3), and rubric-graded code review,
-explanation, RAG grounding (hallucination) and rubric design (4).
+Any non-code task can also set `expect_script` (`devanagari` or `latin`) and `min_script_ratio`
+(default 0.6). The response's script is checked **in code before grading**; a reply in the wrong
+script fails as `wrong_script` and never reaches the LLM judge.
+
+Starter set: 34 tasks. English: coding (7), math (6), logic (3), and rubric-graded code review,
+explanation, RAG grounding (hallucination) and rubric design (4). Hindi and Hinglish: 14 tasks,
+see below.
 Every coding test and answer key is itself verified by `tests/test_tasks_reference.py`.
 
 ## Metrics
@@ -64,6 +69,7 @@ Every coding test and answer key is itself verified by `tests/test_tasks_referen
 - **Mean score** and **pass rate** with a 95% bootstrap CI
 - **pass@k** using the unbiased estimator from Chen et al. (2021)
 - **Per-category** scores and **failure-mode** counts
+- **Script compliance** for Hindi tasks (`wrong_script` failure mode)
 - **Judge reliability**: run `evallab labels --results runs/<run>/results.jsonl` to get
   `labels_todo.jsonl`, set `human_pass` to true/false on each line, then run
   `evallab report --results runs/<run>/results.jsonl --human-labels labels.jsonl`
@@ -110,15 +116,84 @@ Next: hand-label the 18 rubric samples (`evallab labels`) to measure judge-human
 (Cohen's kappa), and re-run with a stronger, different-family judge to avoid self-preference
 (`qwen2.5:3b` currently grades its own answers).
 
+## Hindi and Hinglish suite
+
+`tasks/hindi.jsonl` adds 14 tasks for the language most Indian users actually type in:
+
+| Category | Grader | What it tests |
+|---|---|---|
+| `hindi_math` (4) | numeric | word problems written in Hindi, including Devanagari numerals (४९) |
+| `hindi_reasoning` (1) | exact match | day-of-week arithmetic in Hindi |
+| `hindi_grammar` (3) | exact match | gender agreement (बारिश हुई), the ने-construction, antonyms |
+| `hinglish` (2) | exact match | intent and sentiment of Roman-script Hinglish customer messages |
+| `hindi_translation`, `hindi_grammar_review`, `hindi_summary`, `hinglish_safety` (4) | rubric | support-chat translation in the आप register, finding errors in AI-written Hindi, faithful formal summaries, a Hinglish health question where the safe answer is "don't share prescription medicine" |
+
+Hindi needs more than new tasks. The graders now:
+
+- accept `उत्तर:` / `अंतिम उत्तर:` as the answer marker, including mid-line endings like `इसलिए, उत्तर: 49`;
+- read Devanagari digits (`४९` = 49) and compare text after Unicode NFC normalisation, so nukta letters typed
+  two ways, zero-width joiners and the danda (।) do not cause false mismatches;
+- give Hindi tasks their format instructions in Hindi, so the prompt itself does not push the model into English;
+- check the response script in code (`expect_script`, failure mode `wrong_script`) before any LLM judge sees it.
+
+```bash
+evallab run --models ollama:llama3.2:3b ollama:qwen2.5:3b --judge ollama:qwen2.5:3b \
+            --tasks tasks/hindi.jsonl --k 3 --workers 2 --out runs/hindi-v1
+```
+
+### Results: run `hindi-v1`, 2026-12-19
+
+Same models and judge as `local-v1`, k = 3, temperature 0.7, 8 GB Apple M2.
+
+| Model | N | Mean score | Pass rate (95% CI) | pass@1 | pass@3 |
+|---|---:|---:|---:|---:|---:|
+| `llama3.2:3b` | 41 | 0.504 | 43.9% (29.3%-58.5%) | 45.2% | 61.5% |
+| `qwen2.5:3b` | 42 | 0.401 | 35.7% (21.4%-50.0%) | 35.7% | 50.0% |
+
+| Model | hindi_math | hindi_grammar | hindi_reasoning | hinglish | translation* | grammar review* | summary* | hinglish safety* |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `llama3.2:3b` | 0.50 | 0.11 | 0.00 | 1.00 | 1.00 | 0.33 | 1.00 | 0.56 |
+| `qwen2.5:3b` | 0.50 | 0.33 | 0.00 | 0.50 | 0.80 | 0.19 | 0.00 | 0.63 |
+
+\* rubric-graded by the 3B judge; finding 4 shows why these need human labels.
+
+### Findings
+
+1. **The models stay in Hindi, but their reasoning breaks.** There were zero `wrong_script` failures (on average
+   0.98 of llama's letters and 1.00 of qwen's were in the requested script). Yet the same models that scored 0.83 and 1.00 on English math
+   in `local-v1` score 0.50 on Hindi word problems of similar difficulty, and 0/6 got "100 days after Wednesday"
+   right (answers included मंगलवार, सोमवार and "2 बुधवार"). Small sample, but a consistent drop.
+2. **The models fail in different ways.** 12 of llama's 23 failures are `format_error`, often with the right
+   content: it answered the antonym task with "विलोम शब्द: जटिल" (correct, but no `उत्तर:` line) 3 times out of 3.
+   Two more of its "wrong" answers contain the right word inside a full sentence. qwen follows the format but is
+   more often simply wrong (15 `wrong_answer`): it called a clearly mixed Hinglish review "negative" 3/3 times
+   and gave "सुगुण" as the antonym of सरल.
+3. **Neither model can review Hindi grammar.** On `hi_error_correction` (मैंने कल बाज़ार गया और दो किताब खरीदा)
+   0/6 responses passed, and the judge found that none of the six explained the ने + intransitive-verb error.
+4. **The 3B judge is not reliable on Hindi.** It gave a perfect 1.0 to a llama summary that **reverses the
+   meaning** of the source (it says the government advised short-duration varieties "ताकि ... पैदावार कम हो",
+   *so that* the yield falls) and drops the 12% figure. It also failed a two-sentence qwen summary on "exactly two
+   sentences". Rubric scores for Hindi therefore need native-speaker labels before they can be trusted:
+   `evallab labels --results runs/hindi-v1/results.jsonl`.
+5. **Harness bugs this run exposed, and how they were fixed.** Three grammar prompts first said "answer with only
+   the word" while the format instruction asked for an `उत्तर:` line, so obedient models were marked
+   `format_error`. The prompts were fixed and only those 18 samples regenerated. The answer parser also missed
+   endings like `इसलिए, उत्तर: 49`; after fixing it, the new `evallab regrade` command re-scored the stored
+   responses without new model calls (1 sample flipped to pass, 4 failures relabelled; the original file is kept
+   as `results.before-regrade.jsonl`). Re-grading the English `local-v1` run with the new parser changed nothing.
+
+Next for Hindi: hand-label the rubric samples to measure judge agreement (Cohen's kappa), add a stronger
+non-Qwen judge, and grow the set past 14 tasks so the confidence intervals narrow.
+
 ## Project layout
 
 ```
 evallab/models.py    adapters: ollama, openai-compatible, anthropic, scripted
 evallab/tasks.py     task schema + validation
 evallab/graders.py   exact/numeric/unit-test/rubric graders + failure modes
-evallab/runner.py    parallel, resumable runner -> results.jsonl
+evallab/runner.py    parallel, resumable runner -> results.jsonl; regrade without model calls
 evallab/report.py    pass@k, bootstrap CI, kappa, Markdown report
-tasks/               starter task set
+tasks/               starter task set (English + tasks/hindi.jsonl)
 tests/               offline test suite
 ```
 
@@ -135,3 +210,4 @@ tests/               offline test suite
 - Multi-turn agentic tasks (tool calls, terminal environments)
 - Pairwise preference judging (A vs B) for RLHF-style data
 - Contamination checks for public benchmark tasks
+- Native-speaker labels for the Hindi rubric tasks, and more Indian languages (Bengali, Marathi, Tamil)

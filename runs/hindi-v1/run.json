@@ -1,0 +1,10 @@
+{
+  "models": [
+    "ollama:llama3.2:3b",
+    "ollama:qwen2.5:3b"
+  ],
+  "judge": "ollama:qwen2.5:3b",
+  "k": 3,
+  "n_tasks": 14,
+  "started": "2026-12-19T01:03:07"
+}
