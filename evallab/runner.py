@@ -26,7 +26,17 @@ FORMAT_HINTS = {
 }
 
 
+# Hindi tasks get Hindi instructions, so the prompt itself does not push the model into English.
+FORMAT_HINTS_HI = {
+    "exact_match": "\n\nहिंदी में चरण-दर-चरण सोचिए, फिर आख़िरी पंक्ति इस रूप में लिखिए:\nउत्तर: <उत्तर>",
+    "numeric": "\n\nहिंदी में चरण-दर-चरण सोचिए, फिर आख़िरी पंक्ति इस रूप में लिखिए:\nउत्तर: <संख्या>",
+    "rubric": "",
+}
+
+
 def build_prompt(task: Task) -> str:
+    if task.spec.get("expect_script") == "devanagari" and task.grader in FORMAT_HINTS_HI:
+        return task.prompt + FORMAT_HINTS_HI[task.grader]
     return task.prompt + FORMAT_HINTS[task.grader]
 
 
@@ -91,3 +101,36 @@ def run(models: list[Model], tasks: list[Task], out_dir: str | Path, k: int = 1,
                     print(f"[{finished}/{total}] {rec['model']:<28} {rec['task_id']:<24} "
                           f"s{rec['sample']} {mark}", flush=True)
     return results_path
+
+
+def regrade(results_path: str | Path, tasks: list[Task], code_timeout: float = 10.0) -> dict:
+    """Re-score stored responses with the current graders, without calling any model.
+
+    Use after fixing a grader bug. Rubric records keep their stored judge verdicts (re-judging
+    would need the judge model); API errors stay excluded. The original file is kept as
+    results.before-regrade.jsonl. Returns counts of records whose verdict changed.
+    """
+    results_path = Path(results_path)
+    by_id = {t.id: t for t in tasks}
+    records = [json.loads(ln) for ln in results_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    changed = {"unchanged": 0, "to_pass": 0, "to_fail": 0, "relabelled": 0, "kept": 0}
+    out = []
+    for r in records:
+        task = by_id.get(r["task_id"])
+        if task is None or r["grader"] == "rubric" or r["failure"] == "api_error":
+            changed["kept"] += 1
+            out.append(r)
+            continue
+        g = grade(task, r["response"], code_timeout=code_timeout)
+        if g.passed != r["passed"]:
+            changed["to_pass" if g.passed else "to_fail"] += 1
+        elif g.failure != r["failure"]:
+            changed["relabelled"] += 1
+        else:
+            changed["unchanged"] += 1
+        out.append({**r, "score": g.score, "passed": g.passed, "failure": g.failure, "details": g.details})
+    backup = results_path.with_name("results.before-regrade.jsonl")
+    if not backup.exists():
+        backup.write_text(results_path.read_text(encoding="utf-8"), encoding="utf-8")
+    results_path.write_text("".join(json.dumps(r) + "\n" for r in out), encoding="utf-8")
+    return changed

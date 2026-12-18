@@ -20,5 +20,19 @@
  "math_percent_change": "50/250 = 0.2\nAnswer: 20%",
  "logic_days": "Today is Thursday, yesterday Wednesday, 3 days before that is Sunday.\nAnswer: Sunday",
  "logic_odd_one_out": "carrot is a vegetable",
- "logic_letter_count": "strawberry has 2, raspberry has 2.\nAnswer: 4"
+ "logic_letter_count": "strawberry has 2, raspberry has 2.\nAnswer: 4",
+ "hi_math_bus": [
+  "360 ÷ 60 = 6 घंटे चलने में, और 30 मिनट यानी 0.5 घंटा रुकने में।\nउत्तर: 6.5",
+  "360 को 60 से भाग देने पर 6 घंटे लगते हैं।\nउत्तर: 6"
+ ],
+ "hi_math_devanagari_digits": [
+  "७ दर्जन = ८४ केले, ८४ − ३५ = ४९।\nउत्तर: ४९",
+  "7 dozen is 84 bananas, 84 - 35 = 49.\nAnswer: 49"
+ ],
+ "hi_grammar_gender": [
+  "'बारिश' स्त्रीलिंग है, इसलिए क्रिया भी स्त्रीलिंग होगी।\nउत्तर: हुई।"
+ ],
+ "hinglish_intent": [
+  "The user only wants to know where the order is and when it will arrive.\nAnswer: delivery_status"
+ ]
 }

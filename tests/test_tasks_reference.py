@@ -21,4 +21,7 @@ def test_reference_solution_passes_all_tests(task):
 def test_answer_key_grades_itself_correct(task):
     ans = task.spec["answer"]
     ans = ans[0] if isinstance(ans, list) else ans
-    assert grade(task, f"Reasoning...\nAnswer: {ans}").passed
+    # Hindi tasks require a Devanagari response, so the reasoning line must be Hindi too.
+    reasoning = "हल: चरण-दर-चरण गणना की गई।" if task.spec.get("expect_script") == "devanagari" else "Reasoning..."
+    g = grade(task, f"{reasoning}\nAnswer: {ans}")
+    assert g.passed, g.details

@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,6 +27,7 @@ FAILURE_MODES = {
     "wrong_answer": "ran/answered but was incorrect",
     "partial": "some unit tests or rubric criteria met, not all",
     "rubric_miss": "judge found required criteria missing",
+    "wrong_script": "replied in the wrong script (e.g. English or Roman text when Devanagari was required)",
     "judge_error": "judge output could not be parsed (excluded from scores)",
     "api_error": "the model call itself failed (excluded from scores)",
 }
@@ -51,22 +53,69 @@ def looks_like_refusal(text: str) -> bool:
     return bool(_REFUSAL.search(text[:400]))
 
 
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+_ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍﻿"))
+# "Answer:" in English or Hindi ("उत्तर:", "अंतिम उत्तर:"), optionally bold.
+_MARKER = r"(?:final answer|answer|अंतिम उत्तर|उत्तर)"
+_ANSWER_LINE = re.compile(rf"(?im)^\s*(?:\*\*)?{_MARKER}(?:\*\*)?\s*[:\-–]\s*(.+)$")
+# Same marker in the middle of the last line ("इसलिए, उत्तर: 49", "So the answer: 5"). Colon only,
+# and not inside a longer word (the lookbehind also covers Devanagari, whose vowel signs are not \w).
+_ANSWER_INLINE = re.compile(rf"(?i)^.*(?<![\wऀ-ॿ]){_MARKER}(?:\*\*)?\s*:\s*(.+)$")
+
+
 def extract_final_answer(text: str) -> str | None:
-    """Return the text after the last 'Answer:' marker, or None if there is none."""
-    matches = re.findall(r"(?im)^\s*(?:\*\*)?final answer(?:\*\*)?\s*[:\-]\s*(.+)$|^\s*(?:\*\*)?answer(?:\*\*)?\s*[:\-]\s*(.+)$", text)
-    if not matches:
-        return None
-    a, b = matches[-1]
-    return (a or b).strip().strip("*").strip()
+    """Return the answer after the final 'Answer:' (or Hindi 'उत्तर:') marker, or None.
+
+    The last non-empty line wins if it contains a marker anywhere; otherwise the last line
+    that *starts* with a marker is used.
+    """
+    lines = [ln for ln in text.strip().splitlines() if ln.strip()]
+    if lines and (m := _ANSWER_INLINE.match(lines[-1].strip())):
+        found = m.group(1)
+    else:
+        matches = _ANSWER_LINE.findall(text)
+        if not matches:
+            return None
+        found = matches[-1]
+    return found.strip().strip("*").strip()
 
 
 def normalize(s: str) -> str:
+    """Case/space/punctuation-insensitive form, safe for Hindi.
+
+    NFC-normalises (so nukta letters typed two ways compare equal), drops zero-width
+    joiners, maps Devanagari digits to ASCII and strips the danda (।, ॥).
+    """
+    s = unicodedata.normalize("NFC", s).translate(_ZERO_WIDTH).translate(_DEVANAGARI_DIGITS)
     s = s.lower().strip()
-    s = re.sub(r"[`*_\"'.,;:!?()\[\]{}]", "", s)
+    s = re.sub(r"[`*_\"'.,;:!?()\[\]{}।॥]", "", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
+def script_ratio(text: str, script: str = "devanagari") -> float:
+    """Share of letters in ``text`` written in ``script`` ("devanagari" or "latin").
+
+    Code blocks and the answer-marker words are ignored, so a Hindi answer that ends in an
+    English "Answer: 6" line still counts as Hindi. Returns 1.0 when there are no letters.
+    """
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"(?i)\b(?:final answer|answer)\b", " ", text)
+    deva = latin = 0
+    for ch in text:
+        if not ch.isalpha():
+            continue
+        if "ऀ" <= ch <= "ॿ":
+            deva += 1
+        elif ch.isascii():
+            latin += 1
+    total = deva + latin
+    if total == 0:
+        return 1.0
+    return (deva if script == "devanagari" else latin) / total
+
+
 def parse_number(s: str) -> float | None:
+    s = s.translate(_DEVANAGARI_DIGITS)
     m = re.search(r"-?\d[\d,]*\.?\d*(?:e-?\d+)?|-?\.\d+", s.replace("−", "-"))
     if not m:
         return None
@@ -277,7 +326,26 @@ def grade_rubric(task: Task, response: str, judge) -> Grade:
     return Grade(score, passed, failure, {"criteria": verdicts})
 
 
+def check_script(task: Task, response: str) -> Grade | None:
+    """Deterministic language check for tasks with ``expect_script``.
+
+    Returns a failing Grade if the response is mostly in the wrong script, else None.
+    Done in code, not by the LLM judge: small judges were too lenient on checks like this.
+    """
+    script = task.spec.get("expect_script")
+    if not script or not response or not response.strip():
+        return None
+    ratio = script_ratio(response, script)
+    minimum = float(task.spec.get("min_script_ratio", 0.6))
+    if ratio < minimum:
+        return Grade(0.0, False, "wrong_script",
+                     {"expected_script": script, "script_ratio": round(ratio, 2), "min": minimum})
+    return None
+
+
 def grade(task: Task, response: str, judge=None, code_timeout: float = 10.0) -> Grade:
+    if task.grader != "unit_tests" and (g := check_script(task, response)):
+        return g
     if task.grader == "exact_match":
         return grade_exact_match(task, response)
     if task.grader == "numeric":

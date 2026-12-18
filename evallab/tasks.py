@@ -11,6 +11,11 @@ Grader-specific fields:
     numeric      answer: number, tol: float (absolute tolerance, default 1e-6)
     unit_tests   entry_point: str, tests: [str]   each test is a Python assert statement
     rubric       rubric: [{"id", "criterion", "weight"}], reference: str (optional)
+
+Optional for any non-code task:
+    expect_script     "devanagari" | "latin"   response must be mostly in this script,
+                      checked in code before grading (failure mode: wrong_script)
+    min_script_ratio  float, default 0.6        share of letters that must be in that script
 """
 from __future__ import annotations
 
@@ -19,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 GRADERS = {"exact_match", "numeric", "unit_tests", "rubric"}
+SCRIPTS = {"devanagari", "latin"}
 REQUIRED = {
     "exact_match": ["answer"],
     "numeric": ["answer"],
@@ -50,6 +56,14 @@ def _validate(obj: dict, where: str) -> Task:
         for item in obj["rubric"]:
             if not {"id", "criterion"} <= item.keys():
                 raise ValueError(f"{where}: each rubric item needs 'id' and 'criterion'")
+    if "expect_script" in obj:
+        if obj["expect_script"] not in SCRIPTS:
+            raise ValueError(f"{where}: expect_script must be one of {sorted(SCRIPTS)}")
+        if grader == "unit_tests":
+            raise ValueError(f"{where}: expect_script is not supported for unit_tests tasks")
+        ratio = obj.get("min_script_ratio", 0.6)
+        if not isinstance(ratio, (int, float)) or not 0 < ratio <= 1:
+            raise ValueError(f"{where}: min_script_ratio must be a number in (0, 1]")
     spec = {k: v for k, v in obj.items() if k not in ("id", "category", "grader", "prompt")}
     return Task(obj["id"], obj["category"], grader, obj["prompt"], spec)
 

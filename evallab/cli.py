@@ -12,7 +12,7 @@ from collections import Counter
 
 from .models import load_model
 from .report import write_label_sheet, write_report
-from .runner import run
+from .runner import regrade, run
 from .tasks import load_tasks
 
 
@@ -40,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     lab = sub.add_parser("labels", help="write labels_todo.jsonl of rubric samples for human labelling")
     lab.add_argument("--results", required=True)
 
+    rg = sub.add_parser("regrade", help="re-score stored responses with the current graders (no model calls)")
+    rg.add_argument("--results", required=True)
+    rg.add_argument("--tasks", default="tasks")
+    rg.add_argument("--k", type=int, nargs="+", default=[1])
+
     c = sub.add_parser("check", help="validate task files")
     c.add_argument("--tasks", default="tasks")
 
@@ -49,8 +54,9 @@ def main(argv: list[str] | None = None) -> int:
         tasks = load_tasks(a.tasks)
         counts = Counter((t.category, t.grader) for t in tasks)
         print(f"{len(tasks)} valid tasks")
+        width = max(len(cat) for cat, _ in counts)
         for (cat, grader), n in sorted(counts.items()):
-            print(f"  {cat:<14} {grader:<12} {n}")
+            print(f"  {cat:<{width}}  {grader:<12} {n}")
         return 0
 
     if a.cmd == "run":
@@ -64,6 +70,13 @@ def main(argv: list[str] | None = None) -> int:
         path = run(models, tasks, a.out, k=a.k, judge=judge, workers=a.workers, code_timeout=a.code_timeout)
         print(f"\nresults: {path}")
         report = write_report(path, k_values=tuple(sorted({1, a.k})))
+        print(f"report:  {report}")
+        return 0
+
+    if a.cmd == "regrade":
+        changed = regrade(a.results, load_tasks(a.tasks))
+        print("regrade: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
+        report = write_report(a.results, k_values=tuple(a.k))
         print(f"report:  {report}")
         return 0
 
