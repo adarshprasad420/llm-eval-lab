@@ -212,3 +212,7 @@ tests/               offline test suite
 - Pairwise preference judging (A vs B) for RLHF-style data
 - Contamination checks for public benchmark tasks
 - Native-speaker labels for the Hindi rubric tasks, and more Indian languages (Bengali, Marathi, Tamil)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
